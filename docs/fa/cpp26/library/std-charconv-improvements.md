@@ -1,25 +1,17 @@
-# Std Charconv Improvements
+# std::charconv Improvements
 
-> Notes and examples for this C++26 topic. Verify compiler and standard-library support before relying on a feature.
+## Topics
+- **Success/failure testing**
+  - New facility for testing `to_chars`/`from_chars` result status
+  - Relationship to `std::errc` and `std::to_chars_result`/`from_chars_result`
+- **Parsing and formatting behavior**
+  - Error categories and pointer results
+  - No allocation and locale-independent behavior
+  - Numeric type coverage and edge cases
+- **Practical use**
+  - Robust parsing loops
+  - Serialization and protocol parsing
+  - Feature-test macros and compatibility
 
-## Overview
-
-TODO
-
-## Key Concepts
-
-TODO
-
-## Examples
-
-```cpp
-// TODO: Add a C++26 example.
-```
-
-## Compiler Support
-
-TODO
-
-## References
-
-- TODO
+## Relevant WG21 Papers
+- P2497R0

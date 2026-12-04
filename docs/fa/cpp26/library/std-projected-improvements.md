@@ -1,25 +1,17 @@
-# Std Projected Improvements
+# std::projected Improvements
 
-> Notes and examples for this C++26 topic. Verify compiler and standard-library support before relying on a feature.
+## Topics
+- **Role of `std::projected`**
+  - Iterator projection in ranges algorithms
+  - Relationship to indirect callable concepts
+- **C++26 change**
+  - ADL-proof specification and behavior
+  - Type computation and common-reference requirements
+  - Effect on custom iterator/projection types
+- **Generic programming**
+  - Use in iterator adaptors and algorithms
+  - Compatibility with ranges concepts
+  - Diagnostics and edge cases
 
-## Overview
-
-TODO
-
-## Key Concepts
-
-TODO
-
-## Examples
-
-```cpp
-// TODO: Add a C++26 example.
-```
-
-## Compiler Support
-
-TODO
-
-## References
-
-- TODO
+## Relevant WG21 Papers
+- P2538R1

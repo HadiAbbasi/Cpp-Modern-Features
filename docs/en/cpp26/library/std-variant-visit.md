@@ -1,25 +1,18 @@
-# Std Variant Visit
+# std::variant::visit
 
-> Notes and examples for this C++26 topic. Verify compiler and standard-library support before relying on a feature.
+## Topics
+- **Member visitation**
+  - New member `std::variant::visit()` interface
+  - Relationship to `std::visit` free function
+  - Visitor invocation and return-type rules
+- **Semantics**
+  - Valueless-by-exception behavior
+  - Overload resolution and cv/ref categories
+  - Exhaustiveness and visitation across alternatives
+- **Design and examples**
+  - Encapsulating visitation in variant-oriented APIs
+  - Comparison with free-function visitation
+  - Error handling and performance
 
-## Overview
-
-TODO
-
-## Key Concepts
-
-TODO
-
-## Examples
-
-```cpp
-// TODO: Add a C++26 example.
-```
-
-## Compiler Support
-
-TODO
-
-## References
-
-- TODO
+## Relevant WG21 Papers
+- P2637R3

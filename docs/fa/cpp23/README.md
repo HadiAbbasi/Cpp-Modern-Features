@@ -18,6 +18,7 @@
 | [`if consteval`](./if_consteval.md) |
 | [`Multidimensional subscript operator`](./multi_dimensional_subscript_operator.md) |
 | [`Static operator()`](./static_operator().md) |
+| [`Static operator[]`](./static_operator[].md) |
 | [`std::expected`](./std_expected.md) |
 | [`std::print`](./std_print.md) |
 | [`std::println`](./std_println.md) |
@@ -38,6 +39,10 @@
 | [`std::ranges::to`](./ranges_to.md) |
 | [`std::views::repeat`](./views_repeat.md) |
 | [`std::views::pairwise_transform`](./std_views_pairwise_transform.md) |
+| [`std::views::chunk`](./std_views_chunk.md) |
+| [`std::views::chunk_by`](./std_views_chunk_by.md) |
+| [`std::views::slide`](./std_views_slide.md) |
+
 
 </div>
 

@@ -1,25 +1,25 @@
-# Std Constant Wrapper
+# std::constant_wrapper
 
-> Notes and examples for this C++26 topic. Verify compiler and standard-library support before relying on a feature.
+## Topics
+- **Compile-time value wrapper**
+  - Purpose and relationship to non-type template parameters
+  - Representing values as types/structural constants
+  - Template argument deduction and value semantics
+- **API and semantics**
+  - Construction and stored value
+  - Conversions and comparisons
+  - Structural-type requirements
+  - Interaction with `std::function_ref`
+- **Use cases**
+  - Compile-time callable configuration
+  - Value-based template customization
+  - Bridging value and type-level programming
+- **Limitations**
+  - Structural type restrictions
+  - Constant-expression requirements
+  - Comparison with `std::integral_constant`
 
-## Overview
-
-TODO
-
-## Key Concepts
-
-TODO
-
-## Examples
-
-```cpp
-// TODO: Add a C++26 example.
-```
-
-## Compiler Support
-
-TODO
-
-## References
-
-- TODO
+## Relevant WG21 Papers
+- P2781R9
+- P3978R3
+- P3948R1

@@ -1,25 +1,22 @@
-# Constexpr Text Formatting
+# constexpr Text Formatting
 
-> Notes and examples for this C++26 topic. Verify compiler and standard-library support before relying on a feature.
+## Topics
+- **Compile-time formatting model**
+  - What constexpr formatting enables
+  - Compile-time format-string validation versus compile-time formatting execution
+  - Constant-evaluation requirements
+- **C++26 facilities**
+  - `constexpr` support in formatting operations
+  - Formatter requirements and customization
+  - Producing compile-time strings and diagnostics
+- **Use cases**
+  - Generated identifiers and metadata strings
+  - Static diagnostics and compile-time validation
+  - Reflection-driven formatting
+- **Limitations**
+  - Supported formatter types and operations
+  - Allocation and constant-evaluation restrictions
+  - Compile-time cost and implementation support
 
-## Overview
-
-TODO
-
-## Key Concepts
-
-TODO
-
-## Examples
-
-```cpp
-// TODO: Add a C++26 example.
-```
-
-## Compiler Support
-
-TODO
-
-## References
-
-- TODO
+## Relevant WG21 Papers
+- P3391R2

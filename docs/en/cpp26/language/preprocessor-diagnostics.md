@@ -1,25 +1,18 @@
 # Preprocessor Diagnostics
 
-> Notes and examples for this C++26 topic. Verify compiler and standard-library support before relying on a feature.
+## Topics
+- **Preprocessor error diagnosis**
+  - Improved diagnostics for malformed directives and preprocessing constructs
+  - More precise reporting of source location and context
+  - Distinguishing preprocessing errors from later parsing errors
+- **Practical implications**
+  - How compilers may report errors differently
+  - Debugging macro-heavy code
+  - Portable expectations versus implementation-specific diagnostic wording
+- **Examples**
+  - Malformed macro invocations
+  - Conditional inclusion and directive errors
+  - Diagnosing macro expansion failures
 
-## Overview
-
-TODO
-
-## Key Concepts
-
-TODO
-
-## Examples
-
-```cpp
-// TODO: Add a C++26 example.
-```
-
-## Compiler Support
-
-TODO
-
-## References
-
-- TODO
+## Relevant WG21 Papers
+- P2843R3

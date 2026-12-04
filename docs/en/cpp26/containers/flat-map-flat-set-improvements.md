@@ -1,25 +1,22 @@
-# Flat Map Flat Set Improvements
+# std::flat_map and std::flat_set Improvements
 
-> Notes and examples for this C++26 topic. Verify compiler and standard-library support before relying on a feature.
+## Topics
+- **Container model**
+  - Flat associative containers and underlying sequence storage
+  - Comparison with `std::map` and `std::set`
+  - Key ordering, uniqueness, and lookup complexity
+- **C++26 updates**
+  - Flat-container defect fixes and API adjustments
+  - Iterator and proxy/reference behavior
+  - Initializer-list and range construction considerations
+- **Performance and invalidation**
+  - Cache locality and binary-search behavior
+  - Insertion/erasure costs
+  - Iterator/reference invalidation and storage movement
+- **Practical selection**
+  - Read-heavy versus mutation-heavy workloads
+  - Choosing between node-based and flat associative containers
+  - Examples and edge cases
 
-## Overview
-
-TODO
-
-## Key Concepts
-
-TODO
-
-## Examples
-
-```cpp
-// TODO: Add a C++26 example.
-```
-
-## Compiler Support
-
-TODO
-
-## References
-
-- TODO
+## Relevant WG21 Papers
+- P3567R2

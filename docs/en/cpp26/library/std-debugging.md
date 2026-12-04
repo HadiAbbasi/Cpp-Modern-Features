@@ -1,25 +1,20 @@
-# Std Debugging
+# Standard Debugging Support
 
-> Notes and examples for this C++26 topic. Verify compiler and standard-library support before relying on a feature.
+## Topics
+- **Standardized debugging model**
+  - Goals and scope of `<debugging>`
+  - Portable debugging hooks versus debugger-specific interfaces
+- **C++26 facilities**
+  - Debugging support API and declarations
+  - Debugger presence/active-state queries
+  - Breakpoint/debug-break facilities
+  - Interaction with program execution and debugging tools
+- **Usage and portability**
+  - Conditional diagnostics and assertions
+  - Production-build behavior
+  - Debugger and platform support
+  - Security and information-disclosure considerations
 
-## Overview
-
-TODO
-
-## Key Concepts
-
-TODO
-
-## Examples
-
-```cpp
-// TODO: Add a C++26 example.
-```
-
-## Compiler Support
-
-TODO
-
-## References
-
-- TODO
+## Relevant WG21 Papers
+- P2546R5
+- P2810R4

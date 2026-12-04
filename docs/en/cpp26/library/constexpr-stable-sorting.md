@@ -1,25 +1,21 @@
 # Constexpr Stable Sorting
 
-> Notes and examples for this C++26 topic. Verify compiler and standard-library support before relying on a feature.
+## Topics
+- **Algorithms covered**
+  - Stable sorting algorithms gaining constexpr support
+  - Relevant ranges and non-ranges overloads
+- **Constant evaluation**
+  - Requirements for constexpr comparators and iterators
+  - Compile-time complexity and evaluation limits
+  - Exception and allocation considerations
+- **Use cases**
+  - Compile-time lookup tables
+  - Sorting metadata and reflected declarations
+  - Deterministic compile-time data preparation
+- **Examples and comparison**
+  - Stable versus unstable sorting
+  - Compile-time versus runtime sorting
+  - Compiler support
 
-## Overview
-
-TODO
-
-## Key Concepts
-
-TODO
-
-## Examples
-
-```cpp
-// TODO: Add a C++26 example.
-```
-
-## Compiler Support
-
-TODO
-
-## References
-
-- TODO
+## Relevant WG21 Papers
+- P2562R1

@@ -1,25 +1,22 @@
-# Unnamed Placeholder Variables
+# Placeholder Variables Without Names
 
-> Notes and examples for this C++26 topic. Verify compiler and standard-library support before relying on a feature.
+## Topics
+- **Syntax and intent**
+  - Declaration of a variable without an identifier
+  - Difference from omitting a declaration entirely
+  - Use in scopes requiring a declaration
+- **Semantics**
+  - Initialization and lifetime
+  - Type deduction and declaration specifiers
+  - Warnings and unused-variable diagnostics
+- **Use cases**
+  - Structured bindings where only selected elements matter
+  - RAII objects whose destructor has side effects
+  - Generic code and intentionally ignored values
+- **Limitations**
+  - When an actual named variable is still required
+  - Readability and style considerations
+  - Compiler support
 
-## Overview
-
-TODO
-
-## Key Concepts
-
-TODO
-
-## Examples
-
-```cpp
-// TODO: Add a C++26 example.
-```
-
-## Compiler Support
-
-TODO
-
-## References
-
-- TODO
+## Relevant WG21 Papers
+- P2169R4

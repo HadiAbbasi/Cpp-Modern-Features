@@ -1,25 +1,18 @@
-# Std Basic Format Arg Visit
+# std::basic_format_arg::visit
 
-> Notes and examples for this C++26 topic. Verify compiler and standard-library support before relying on a feature.
+## Topics
+- **Member visitation API**
+  - New member `visit()` on `std::basic_format_arg`
+  - Relationship to format-argument type erasure
+  - Visitor and return-type requirements
+- **Formatting internals**
+  - Handling stored argument categories
+  - Custom formatter and type-erasure interactions
+  - Comparison with prior visitation mechanisms
+- **Examples and constraints**
+  - Custom formatting infrastructure
+  - Lifetime and invalid argument considerations
+  - Implementation and feature-test support
 
-## Overview
-
-TODO
-
-## Key Concepts
-
-TODO
-
-## Examples
-
-```cpp
-// TODO: Add a C++26 example.
-```
-
-## Compiler Support
-
-TODO
-
-## References
-
-- TODO
+## Relevant WG21 Papers
+- P2637R3
