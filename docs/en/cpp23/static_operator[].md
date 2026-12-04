@@ -1,6 +1,6 @@
 <div align="center">
 
-[🇺🇸 English](./static_operator[].md) | [🇮🇷 فارسی](../../en/cpp23/static_operator[].md)
+[🇺🇸 English](./static_operator[].md) | [🇮🇷 فارسی](../../fa/cpp23/static_operator[].md)
 
 </div>
 

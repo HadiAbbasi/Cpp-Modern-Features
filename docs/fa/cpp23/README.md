@@ -43,7 +43,6 @@
 | [`std::views::chunk_by`](./std_views_chunk_by.md) |
 | [`std::views::slide`](./std_views_slide.md) |
 
-
 </div>
 
 ---
