@@ -1,6 +1,6 @@
 <div align="center">
 
-[🇺🇸 English](./ranges::istream_view.md) | [🇮🇷 فارسی](../../fa/cpp23/ranges::istream_view.md)
+[🇺🇸 English](./ranges::basic_istream_view.md) | [🇮🇷 فارسی](../../fa/cpp23/ranges::basic_istream_view.md)
 
 </div>
 
