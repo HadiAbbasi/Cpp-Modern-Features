@@ -1,6 +1,6 @@
 <div align="center">
 
-[🇺🇸 English](./explicit_object_parameter.md) | [🇮🇷 فارسی](../../en/cpp23/explicit_object_parameter.md)
+[🇺🇸 English](./explicit_object_parameter.md) | [🇮🇷 فارسی](../../fa/cpp23/explicit_object_parameter.md)
 
 </div>
 

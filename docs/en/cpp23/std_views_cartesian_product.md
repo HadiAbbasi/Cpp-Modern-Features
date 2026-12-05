@@ -1,6 +1,6 @@
 <div align="center">
 
-[🇺🇸 English](./std_views_cartesian_product.md) | [🇮🇷 فارسی](../../en/cpp23/std_views_cartesian_product.md)
+[🇺🇸 English](./std_views_cartesian_product.md) | [🇮🇷 فارسی](../../fa/cpp23/std_views_cartesian_product.md)
 
 </div>
 

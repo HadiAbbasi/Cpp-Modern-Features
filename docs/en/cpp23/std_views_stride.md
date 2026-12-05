@@ -1,6 +1,6 @@
 <div align="center">
 
-[🇺🇸 English](./std_views_stride.md) | [🇮🇷 فارسی](../../en/cpp23/std_views_stride.md)
+[🇺🇸 English](./std_views_stride.md) | [🇮🇷 فارسی](../../fa/cpp23/std_views_stride.md)
 
 </div>
 

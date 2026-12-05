@@ -1,6 +1,6 @@
 <div align="center">
 
-[🇺🇸 English](./{{{a}}}.md) | [🇮🇷 فارسی](../../en/cpp23/{{{a}}}.md)
+[🇺🇸 English](./{{{a}}}.md) | [🇮🇷 فارسی](../../fa/cpp23/{{{a}}}.md)
 
 </div>
 
