@@ -1,6 +1,6 @@
 <div align="center">
 
-[🇺🇸 English](../../en/cpp23/range_find_last.md) | [🇮🇷 فارسی](./range_find_last.md)
+[🇺🇸 English](../../en/cpp23/unreachable.md) | [🇮🇷 فارسی](./unreachable.md)
 
 </div>
 

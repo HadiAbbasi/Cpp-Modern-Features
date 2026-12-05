@@ -121,7 +121,7 @@ Here, `&Person::age` tells the algorithm to compare the `age` member instead of 
 
 **Feature-test macro:**
 
-```cpp
+```
 #if defined(__cpp_lib_ranges_find_last) && \
     __cpp_lib_ranges_find_last >= 202207L
     // find_last is supported

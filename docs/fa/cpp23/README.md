@@ -42,6 +42,12 @@
 | [`std::views::chunk`](./std_views_chunk.md) |
 | [`std::views::chunk_by`](./std_views_chunk_by.md) |
 | [`std::views::slide`](./std_views_slide.md) |
+| [`std::views::cartesian_product`](./explicit_object_parameter.md) |
+| [`std::views::repeat`](./std_views_stride.md) |
+| [`std::ranges::to`](./std_views_cartesian_product.md) |
+| [`Explicit object parameter`](./explicit_object_parameter.md) |
+| [`std::views::stride`](./std_views_stride.md) |
+| [`std::views::cartesian_product`](./std_views_cartesian_product.md) |
 
 </div>
 
