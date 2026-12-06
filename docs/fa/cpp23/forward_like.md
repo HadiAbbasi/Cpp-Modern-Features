@@ -1,6 +1,6 @@
 <div align="center">
 
-[🇺🇸 English](../../en/cpp23/forward_like.md) | [🇮🇷 فارسی](./forward_like.md.md)
+[🇺🇸 English](../../en/cpp23/forward_like.md) | [🇮🇷 فارسی](./forward_like.md)
 
 </div>
 
