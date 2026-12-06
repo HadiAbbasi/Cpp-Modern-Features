@@ -48,6 +48,8 @@
 | [`Explicit object parameter`](./explicit_object_parameter.md) |
 | [`std::views::stride`](./std_views_stride.md) |
 | [`std::views::cartesian_product`](./std_views_cartesian_product.md) |
+| [`std::forward_like`](./forward_like.md) |
+| [`std::invoke_r`](./invoke_r.md) |
 
 </div>
 
