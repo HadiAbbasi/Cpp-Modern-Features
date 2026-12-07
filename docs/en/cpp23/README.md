@@ -48,6 +48,9 @@
 | [`Explicit object parameter`](./explicit_object_parameter.md) |
 | [`std::views::stride`](./std_views_stride.md) |
 | [`std::views::cartesian_product`](./std_views_cartesian_product.md) |
+| [`std::ranges::contains`](./std_ranges_contains.md) |
+| [`std::ranges::iota`](./std_ranges_iota.md) |
+| [`std::ranges::fold_left`](./std_ranges_fold_left.md) |
 
 </div>
 
