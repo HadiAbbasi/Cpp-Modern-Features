@@ -53,6 +53,9 @@
 | [`std::ranges::contains`](./std_ranges_contains.md) |
 | [`std::ranges::iota`](./std_ranges_iota.md) |
 | [`std::ranges::fold_left`](./std_ranges_fold_left.md) |
+| [`std::ranges::fold_right`](./std_ranges_fold_right.md) |
+| [`std::generator`](./std_generator.md) |
+| [`std::move_only_function`](./std_move_only_function.md) |
 
 </div>
 
