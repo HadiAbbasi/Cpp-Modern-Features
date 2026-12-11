@@ -1,6 +1,6 @@
 <div align="center">
 
-[🇺🇸 English](./std_string_view_contains.md) | [🇮🇷 فارسی](../../fa/cpp23/{std_string_view_contains.md)
+[🇺🇸 English](./std_string_view_contains.md) | [🇮🇷 فارسی](../../fa/cpp23/std_string_view_contains.md)
 
 </div>
 
