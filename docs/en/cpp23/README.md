@@ -56,6 +56,12 @@
 | [`std::ranges::fold_right`](./std_ranges_fold_right.md) |
 | [`std::generator`](./std_generator.md) |
 | [`std::move_only_function`](./std_move_only_function.md) |
+| [`std::expected`](./std_expected.md) |
+| [`std::optional improvements`](./std_optional_improvements.md) |
+| [`std::variant improvements`](./std_variant_improvements.md) |
+| [`std::string::contains`](./std_string_contains.md) |
+| [`std::string_view::contains`](./std_string_view_contains.md) |
+| [`std::spanstream`](./std_spanstream.md) |
 
 </div>
 
