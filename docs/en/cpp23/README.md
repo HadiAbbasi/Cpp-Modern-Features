@@ -62,6 +62,8 @@
 | [`std::string::contains`](./std_string_contains.md) |
 | [`std::string_view::contains`](./std_string_view_contains.md) |
 | [`std::spanstream`](./std_spanstream.md) |
+| [`std::stacktrace`](./std_stacktrace.md) |
+| [`std::source_location improvements`](./std_source_location_improvements.md) |
 
 </div>
 
