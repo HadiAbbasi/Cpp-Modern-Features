@@ -64,6 +64,9 @@
 | [`std::spanstream`](./std_spanstream.md) |
 | [`std::stacktrace`](./std_stacktrace.md) |
 | [`std::source_location improvements`](./std_source_location_improvements.md) |
+| [`std::forward_like`](./std_forward_like.md) |
+| [`std::invoke_r`](./std_invoke_r.md) |
+| [`std::ranges::istream_view`](./std_ranges_istream_view.md) |
 
 </div>
 
