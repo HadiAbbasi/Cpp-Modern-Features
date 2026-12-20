@@ -67,6 +67,12 @@
 | [`std::forward_like`](./std_forward_like.md) |
 | [`std::invoke_r`](./std_invoke_r.md) |
 | [`std::ranges::istream_view`](./std_ranges_istream_view.md) |
+| [`std::ranges::ostream_view`](./std_ranges_ostream_view.md) |
+| [`std::basic_string::resize_and_overwrite`](./std_basic_string_resize_and_overwrite.md) |
+
+
+
+
 
 
 </div>
