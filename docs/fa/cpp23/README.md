@@ -70,11 +70,6 @@
 | [`std::ranges::ostream_view`](./std_ranges_ostream_view.md) |
 | [`std::basic_string::resize_and_overwrite`](./std_basic_string_resize_and_overwrite.md) |
 
-
-
-
-
-
 </div>
 
 ---
