@@ -1,27 +1,17 @@
-# std::rcu and Read-Copy-Update
+<div align="center">
 
-## Topics
-- **RCU model**
-  - Read-mostly data structures
-  - Read-side critical sections and grace periods
-  - Copy-update-publish-retire lifecycle
-- **C++26 API**
-  - `<rcu>` header
-  - Reader and updater participation
-  - Read-side guards and synchronization operations
-  - Retirement and reclamation facilities
-- **Memory ordering and correctness**
-  - Publication and visibility
-  - Grace-period guarantees
-  - Safe pointer replacement and object destruction
-- **Design trade-offs**
-  - Read-path overhead versus update cost
-  - Memory retention and writer latency
-  - Comparison with hazard pointers, locks, and shared ownership
-- **Practical examples**
-  - Immutable configuration snapshots
-  - Read-mostly routing tables
-  - Correct shutdown and reclamation
+[🇺🇸 English](../../../en/cpp26/memory-concurrency/std-rcu.md) | [🇮🇷 فارسی](./std-rcu.md)
 
-## Relevant WG21 Papers
-- P2545R4
+</div>
+
+
+--- 
+## 🤝 مشارکت کنندگان
+
+<div align="center">
+
+| GitHub | LinkedIn | Email | Site | Telegram |
+|--------|----------|-------|------|----------|
+| [mbr](https://github.com/mbr1376) | [mbr](https://www.linkedin.com/in/mbr1376/) | [mbr](m.roodsarabi76@gmail.com) | | [mbr](https://t.me/ad1mi2n) |
+
+</div>
