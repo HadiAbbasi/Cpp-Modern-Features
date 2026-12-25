@@ -1,4 +1,4 @@
-# constexpr Virtual Inheritance
+# constexpr Virtual Inheritance in C++26
 
 ## Topics
 - **Previous restriction**

@@ -1,4 +1,4 @@
-# constexpr Improvements
+# constexpr Improvements in C++26
 
 ## Topics
 - **Expanded constant evaluation**
