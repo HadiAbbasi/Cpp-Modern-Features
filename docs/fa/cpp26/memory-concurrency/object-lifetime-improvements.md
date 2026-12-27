@@ -1,33 +1,508 @@
-# Object Lifetime and Memory Model Improvements
+<div align="center">
 
-## Topics
-- **Object lifetime fundamentals**
-  - Storage duration, object lifetime, and storage reuse
-  - Implicit-lifetime types and implicit object creation
-  - Lifetime start and end in unions and raw storage
-- **C++26 lifetime facilities**
-  - `std::start_lifetime` and its exact overloads
-  - `std::is_within_lifetime`
-  - Interaction with `std::launder`, placement new, and implicit-lifetime rules
-  - Lifetime-safe access to objects in allocated storage
-- **Object model changes**
-  - Erroneous behavior versus undefined behavior for uninitialized reads
-  - `[[indeterminate]]` attribute
-  - Static storage for braced initializers
-  - Pointer validity and lifetime preconditions
-- **Advanced considerations**
-  - Aliasing, provenance, alignment, and representation
-  - Lifetime in allocators and containers
-  - Memory-mapped and serialized data
-  - Concurrency and reclamation boundaries
-- **Examples and pitfalls**
-  - Raw storage and object construction
-  - Union member transitions
-  - Avoiding use-after-lifetime and uninitialized reads
+[🇺🇸 English](../../../en/cpp26/memory-concurrency/object-lifetime-improvements.md) | [🇮🇷 فارسی](./object-lifetime-improvements.md)
 
-## Relevant WG21 Papers
-- P3726R2
-- P2641R4
-- P2795R5
-- P3684R1
-- P2752R3
+</div>
+
+# **بهبودهای طول عمر اشیا و مدل حافظه در C++26**
+
+## Object Lifetime and Memory Model Improvements
+
+این مبحث یکی از موضوعات عمیق و مهم C++ مدرن است؛ به‌خصوص اگر با برنامه‌نویسی سطح پایین، مدیریت حافظه، طراحی Allocator، پیاده‌سازی Containerها، سیستم‌های ذخیره‌سازی و برنامه‌نویسی سیستمی سروکار دارید.
+
+برای یادگیری صحیح این موضوع، ابتدا باید مدل اشیای C++ را بشناسیم، سپس تفاوت تخصیص حافظه و ایجاد شیء را درک کنیم و در نهایت سراغ امکانات جدید C++26 برویم.
+
+در این دوره از مثال‌های قابل کامپایل، قواعد استاندارد، بررسی رفتار تعریف‌نشده (Undefined Behavior)، و مقایسه C++23 و C++26 استفاده می‌کنیم.
+
+## مبانی طول عمر اشیا (Object Lifetime Fundamentals)
+
+یکی از مهم‌ترین مفاهیم در C++ این است:
+
+**تخصیص حافظه به این معنی نیست که الزاماً یک شیء از نوع موردنظر در آن حافظه وجود دارد.**
+
+به مثال زیر توجه کنید:
+
+```cpp
+#include <cstdlib>
+
+struct Widget {
+    int value;
+};
+
+int main() {
+    void* memory = std::malloc(sizeof(Widget));
+
+    // حافظه تخصیص یافته است.
+    // اما آیا یک شیء Widget ایجاد شده است؟
+
+    std::free(memory);
+}
+```
+
+در این مثال باید دو مفهوم مستقل را از هم جدا کنیم:
+
+| مفهوم            | توضیح                                               |
+| ---------------- | --------------------------------------------------- |
+| Storage Duration | مدت زمانی که فضای ذخیره‌سازی در دسترس است           |
+| Object Lifetime  | بازه زمانی‌ای که یک شیء طبق مدل اشیای C++ وجود دارد |
+
+طول عمر یک شیء معمولاً زمانی آغاز می‌شود که:
+
+1. فضای ذخیره‌سازی مناسب با اندازه کافی و هم‌ترازی صحیح فراهم شده باشد.
+2. مقداردهی اولیه آن (در صورت وجود) تکمیل شده باشد.
+3. سایر شرایط لازم برای آغاز طول عمر آن برقرار باشند.
+
+نکته مهم این است که طول عمر شیء می‌تواند قبل از آزاد شدن حافظه پایان یابد.
+
+این تفاوت، پایه درک موضوعات زیر است:
+
+- Placement New
+- Storage Reuse
+- Implicit Object Creation
+- Union Lifetime
+- `std::launder`
+- امکانات جدید مدیریت طول عمر در C++26
+
+###  تفاوت Storage Duration و Object Lifetime
+
+برای درک بهتر، فرض کنید حافظه‌ای برای یک شیء تخصیص داده‌ایم.
+
+ممکن است:
+
+- حافظه همچنان وجود داشته باشد، ولی شیء قبلی دیگر وجود نداشته باشد.
+- شیء جدیدی در همان آدرس ایجاد شود.
+- چند شیء تو در تو در یک فضای ذخیره‌سازی ایجاد شوند.
+- طول عمر یک عضو Union پایان یابد، بدون اینکه حافظه Union آزاد شود.
+
+بنابراین:
+
+**آدرس حافظه، هویت شیء و طول عمر شیء سه مفهوم متفاوت هستند.**
+
+##  استفاده مجدد از حافظه و Placement New
+
+یکی از ابزارهای مهم C++ برای ایجاد شیء در حافظه موجود، Placement New است.
+
+مثال:
+
+```cpp
+#include <new>
+#include <cstdlib>
+
+struct Widget {
+    int value;
+};
+
+int main() {
+    void* memory = std::malloc(sizeof(Widget));
+
+    Widget* p = new (memory) Widget{42};
+
+    // طول عمر Widget آغاز شده است.
+    // مقداردهی اولیه نیز انجام شده است.
+
+    int x = p->value;
+
+    p->~Widget();
+
+    std::free(memory);
+}
+```
+
+Placement New دو کار مهم انجام می‌دهد:
+
+1. یک شیء `Widget` را در فضای ذخیره‌سازی داده‌شده ایجاد می‌کند.
+2. آن شیء را مقداردهی اولیه می‌کند.
+
+این موضوع در مورد کلاس‌هایی که Constructor یا Destructor غیرساده دارند اهمیت بیشتری پیدا می‌کند.
+
+###  استفاده مجدد از Storage
+
+فضای ذخیره‌سازی یک شیء می‌تواند برای ایجاد شیء دیگری مورد استفاده قرار گیرد.
+
+```cpp
+#include <new>
+
+struct A {
+    int value;
+};
+
+struct B {
+    int value;
+};
+
+int main() {
+    alignas(B) unsigned char storage[sizeof(B)];
+
+    A* a = new (storage) A{10};
+
+    // استفاده مجدد از حافظه برای ساخت B
+    B* b = new (storage) B{20};
+
+    // اکنون b معتبر است.
+    // طول عمر شیء قبلی A پایان یافته است.
+
+    int result = b->value;
+}
+```
+
+نکته کلیدی:
+
+**یک آدرس حافظه الزاماً به معنای وجود یک شیء مشخص نیست.**
+
+ممکن است در یک آدرس، ابتدا شیء A و سپس شیء B وجود داشته باشد.
+
+این موضوع در بحث‌های مربوط به Pointer Validity، Object Identity و Lifetime بسیار مهم است.
+
+##  انواع Implicit-Lifetime و ایجاد ضمنی اشیا
+
+در C++ امکاناتی معرفی شده‌اند که ایجاد برخی اشیا را بدون نیاز به Placement New صریح امکان‌پذیر می‌کنند.
+
+این امکانات برای برنامه‌نویسی سطح پایین بسیار مهم هستند.
+
+به این نوع‌ها Implicit-Lifetime Types گفته می‌شود.
+
+به‌طور کلی، این‌ها نوع‌هایی هستند که طول عمرشان می‌تواند تحت شرایط مشخصی با استفاده از قواعد ایجاد ضمنی شیء آغاز شود.
+
+مثال:
+
+```cpp
+int
+double
+
+struct Point {
+    int x;
+    int y;
+};
+```
+
+نکته بسیار مهم:
+
+**ایجاد ضمنی شیء الزاماً به معنای مقداردهی اولیه آن نیست.**
+
+به مثال زیر توجه کنید:
+
+```cpp
+#include <cstdlib>
+#include <cstring>
+
+struct Point {
+    int x;
+    int y;
+};
+
+int main() {
+    Point source{10, 20};
+
+    void* storage = std::malloc(sizeof(Point));
+
+    std::memcpy(
+        storage,
+        &source,
+        sizeof(Point)
+    );
+
+    auto* p = static_cast<Point*>(storage);
+
+    // طبق قواعد ایجاد ضمنی اشیا،
+    // امکان ایجاد یک Point مناسب وجود دارد.
+
+    int x = p->x;
+
+    std::free(storage);
+}
+```
+
+قواعد Implicit Object Creation کمک می‌کنند چنین الگوهایی در شرایط مشخص با مدل اشیای استاندارد سازگار باشند.
+
+اما این قواعد:
+
+- Constructorهای دلخواه را فراخوانی نمی‌کنند.
+- تمام حافظه را مقداردهی اولیه نمی‌کنند.
+- استفاده از هر نوع غیرساده‌ای را به‌عنوان داده خام مجاز نمی‌کنند.
+
+###  تفاوت امکانات مهم
+
+| امکان                    | کاربرد                                             |
+| ------------------------ | -------------------------------------------------- |
+| Implicit Object Creation | ایجاد ضمنی اشیای مناسب                             |
+| Placement New            | ایجاد صریح و مقداردهی اولیه شیء                    |
+| `std::start_lifetime_as` | آغاز طول عمر شیء در حافظه موجود با حفظ نمایش موجود |
+| `std::start_lifetime`    | آغاز طول عمر شیء موجود                             |
+| `std::launder`           | دریافت Pointer به شیء موجود تحت شرایط مشخص         |
+
+این امکانات جایگزین یکدیگر نیستند.
+
+##  امکانات مدیریت طول عمر در C++26
+
+در این بخش به قابلیت‌های مهم C++26 می‌رسیم.
+
+###  `std::start_lifetime`
+
+هدر موردنیاز:
+
+```cpp
+#include <memory>
+```
+
+اعلان تابع:
+
+```cpp
+template<class T>
+constexpr void start_lifetime(T& r) noexcept;
+```
+
+این تابع یک Function Template با یک پارامتر Template است.
+
+هدف آن آغاز طول عمر شیئی است که Reference داده‌شده به آن اشاره می‌کند.
+
+مثال:
+
+```cpp
+#include <memory>
+
+struct Data {
+    int x;
+    int y;
+};
+
+int main() {
+    Data data;
+
+    std::start_lifetime(data);
+
+    // طول عمر data آغاز شده است.
+}
+```
+
+ویژگی‌های مهم:
+
+- این تابع شیء را مقداردهی اولیه نمی‌کند.
+- اعضای شیء را مقداردهی اولیه نمی‌کند.
+- اگر طول عمر شیء قبلاً آغاز شده باشد، اثری ندارد.
+- اگر Reference به یک عضو Union اشاره کند، آن عضو فعال می‌شود.
+- جایگزین Constructor نیست.
+
+نکته اساسی:
+
+**آغاز طول عمر یک شیء و مقداردهی اولیه آن دو عملیات مستقل هستند.**
+
+### `std::is_within_lifetime`
+
+هدر:
+
+```cpp
+#include <type_traits>
+```
+
+اعلان:
+
+```cpp
+template<class T>
+consteval bool is_within_lifetime(
+    const T* ptr
+) noexcept;
+```
+
+این تابع بررسی می‌کند که آیا شیء مورد اشاره در محدوده طول عمر خود قرار دارد یا خیر.
+
+یکی از کاربردهای مهم آن بررسی اعضای Union در زمان Constant Evaluation است.
+
+مثال:
+
+```cpp
+#include <type_traits>
+
+union Value {
+    int i;
+    float f;
+};
+
+constexpr bool example() {
+    Value v{.i = 42};
+
+    return std::is_within_lifetime(&v.i);
+}
+
+static_assert(example());
+```
+
+چرا این تابع مهم است؟
+
+در Union، خواندن یک عضو غیرفعال روش عمومی و معتبری برای تشخیص عضو فعال نیست.
+
+با این تابع می‌توان وضعیت طول عمر شیء را در شرایط مجاز زمان کامپایل بررسی کرد.
+
+نکته مهم:
+
+این تابع `consteval` است؛ بنابراین یک تابع معمولی برای بررسی وضعیت طول عمر در زمان اجرا نیست.
+
+همچنین محدودیت‌هایی درباره Pointer قابل بررسی در Constant Evaluation وجود دارد.
+
+## `std::launder`
+
+این سه ابزار را نباید با یکدیگر اشتباه گرفت:
+
+| ابزار                     | سؤالی که پاسخ می‌دهد                                                |
+| ------------------------- | ------------------------------------------------------------------- |
+| Placement New             | چگونه یک شیء را صریحاً ایجاد کنم؟                                   |
+| `std::start_lifetime`     | چگونه طول عمر یک شیء را آغاز کنم؟                                   |
+| `std::start_lifetime_as`  | چگونه در حافظه موجود طول عمر یک شیء را با حفظ نمایش حافظه آغاز کنم؟ |
+| `std::launder`            | چگونه Pointer مناسب به یک شیء موجود در این آدرس به دست بیاورم؟      |
+| `std::is_within_lifetime` | آیا شیء مورد اشاره در محدوده طول عمر خود است؟                       |
+
+یک قانون بسیار مهم:
+
+`std::launder` هیچ‌کدام از کارهای زیر را انجام نمی‌دهد:
+
+- ایجاد شیء
+- مقداردهی اولیه حافظه
+- آغاز مجدد طول عمر شیئی که طول عمر آن پایان یافته است
+- اصلاح یک انتقال نامعتبر در طول عمر اشیا
+
+بنابراین `std::launder` ابزار تعمیر تمام مشکلات مربوط به Pointer نیست.
+
+##  رفتار Erroneous در مقابل Undefined Behavior
+
+یکی از تغییرات مهم C++26 مربوط به خواندن مقادیر مقداردهی‌نشده است.
+
+در استانداردهای قبلی، بسیاری از خواندن‌های متغیرهای مقداردهی‌نشده با Undefined Behavior همراه بودند.
+
+در C++26 مفهوم جدیدی به نام Erroneous Behavior معرفی شده است.
+
+مثال:
+
+```cpp
+int main() {
+    int x;
+
+    int y = x;
+}
+```
+
+در این مثال، برای یک متغیر معمولی با Storage Duration خودکار، مقدار اولیه `x` عموماً Indeterminate است.
+
+خواندن این مقدار در مثال بالا موجب Undefined Behavior می‌شود.
+
+اما C++26 میان دو مفهوم تفاوت قائل می‌شود:
+
+- Indeterminate Value
+- Erroneous Value
+
+###  تفاوت رفتارها
+
+| ویژگی                     | Undefined Behavior | Erroneous Behavior                |
+| ------------------------- | ------------------ | --------------------------------- |
+| طبقه‌بندی استاندارد       | رفتار تعریف‌نشده   | رفتار خطا‌آمیز                    |
+| واکنش پیاده‌سازی          | محدودیت خاصی ندارد | امکان تشخیص و گزارش خطا وجود دارد |
+| وضعیت برنامه              | رفتار نامعتبر      | همچنان رفتار نامعتبر              |
+| آزادی بهینه‌سازی کامپایلر | بسیار گسترده       | محدودتر از UB                     |
+
+### `[[indeterminate]]`
+
+C++26 ویژگی جدیدی به نام `[[indeterminate]]` معرفی می‌کند.
+
+مثال:
+
+```cpp
+int main() {
+    [[indeterminate]] int x;
+
+    // x دارای مقدار Indeterminate است.
+
+    // خواندن آن می‌تواند UB ایجاد کند.
+}
+```
+
+این Attribute برای کنترل صریح وضعیت مقدار اولیه در موارد مجاز کاربرد دارد.
+
+نباید آن را راهکاری برای نادیده گرفتن باگ‌های مقداردهی اولیه در نظر گرفت.
+
+
+##  انتقال طول عمر در Unionها
+
+Union یکی از مهم‌ترین کاربردهای مدل جدید طول عمر اشیا است.
+
+مثال:
+
+```cpp
+#include <memory>
+#include <type_traits>
+
+union Storage {
+    int number;
+    double decimal;
+};
+
+int main() {
+    Storage s;
+
+    std::start_lifetime(s.number);
+
+    s.number = 100;
+
+    // number عضو فعال است.
+
+    bool active =
+        std::is_within_lifetime(&s.number);
+}
+```
+
+اکنون فرض کنید بخواهیم عضو فعال را تغییر دهیم:
+
+```cpp
+s.decimal = 3.14;
+```
+
+قواعد مربوط به انتقال طول عمر اعضای Union پیچیده‌تر از آن هستند که بتوان گفت هر Assignment الزاماً هر عضوی را فعال می‌کند.
+
+به‌خصوص برای اعضای دارای Class Type و Special Member Functionهای غیرساده باید دقت بیشتری داشت.
+
+هنگام کار با Union باید پنج سؤال را بررسی کنیم:
+
+1. آیا طول عمر عضو آغاز شده است؟
+2. آیا عضو فعال است؟
+3. آیا طول عمر Subobjectهای آن آغاز شده است؟
+4. آیا عضو مقداردهی اولیه شده است؟
+5. آیا دسترسی به آن مجاز است؟
+
+این‌ها پنج مفهوم مرتبط اما مستقل هستند.
+
+##  مباحث پیشرفته مدل حافظه
+
+پس از یادگیری مبانی، باید سراغ موضوعات پیشرفته‌تر برویم.
+
+| موضوع                 | آنچه باید یاد بگیرید                                                      |
+| --------------------- | ------------------------------------------------------------------------- |
+| Alignment             | چرا حافظه باید با `alignof(T)` هم‌تراز باشد؟                              |
+| Aliasing              | چه نوع Pointer یا Glvalue اجازه دسترسی به مقدار ذخیره‌شده را دارد؟        |
+| Pointer Provenance    | رابطه Pointer با Storage و هویت شیء چیست؟                                 |
+| Object Representation | چه زمانی کپی کردن بایت‌ها بین اشیا معتبر است؟                             |
+| Allocators            | تخصیص حافظه و ساخت شیء چه تفاوتی دارند؟                                   |
+| Containers            | کانتینرهایی مانند Vector چگونه ظرفیت بدون شیء ایجادشده را مدیریت می‌کنند؟ |
+| Serialization         | چرا دریافت بایت‌ها الزاماً به معنای ایجاد شیء C++ نیست؟                   |
+| Memory Mapping        | چرا Map کردن حافظه به‌تنهایی تمام شرایط ایجاد شیء را فراهم نمی‌کند؟       |
+| Concurrency           | چرا پایان دادن به طول عمر شیء هنگام دسترسی Thread دیگر خطرناک است؟        |
+| Reclamation           | Hazard Pointer، Epoch و RCU چگونه از طول عمر اشیا محافظت می‌کنند؟         |
+
+یک نکته بسیار مهم برای برنامه‌نویسان سیستم:
+
+**Allocated Storage، Valid Object Representation و Live C++ Object سه مفهوم متفاوت هستند.**
+
+این تفاوت در موارد زیر اهمیت زیادی دارد:
+
+- طراحی Custom Allocator
+- پیاده‌سازی Binary Parser
+- سیستم‌های Shared Memory
+- ساختارهای داده Memory-Mapped
+- Serialization و Deserialization
+
+--- 
+## 🤝 مشارکت کنندگان
+
+<div align="center">
+
+| GitHub | LinkedIn | Email | Site | Telegram |
+|--------|----------|-------|------|----------|
+| [mbr](https://github.com/mbr1376) | [mbr](https://www.linkedin.com/in/mbr1376/) | [mbr](m.roodsarabi76@gmail.com) | | [mbr](https://t.me/ad1mi2n) |
+
+</div>
