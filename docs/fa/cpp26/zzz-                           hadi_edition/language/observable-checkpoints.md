@@ -1,22 +1,336 @@
-# Observable Checkpoints
+<div align="center">
 
-## Topics
-- **Observable behavior model**
-  - Purpose of observable checkpoints
-  - Relationship to optimization and observable side effects
-  - Use in low-level and concurrent code
-- **Language and library support**
-  - Language-level checkpoint facility
-  - Library support and naming (`std::observable_checkpoint`)
-  - Feature-test macro and semantics
-- **Use cases and constraints**
-  - Benchmarking and performance measurement
-  - Synchronization and externally observable operations
-  - What checkpoints do not guarantee
-- **Examples**
-  - Preventing inappropriate optimization across observation points
-  - Portable usage and implementation limitations
+[🇺🇸 English](../../en/cpp26/observable-checkpoints.md) | [🇮🇷 فارسی](./observable-checkpoints.md)
 
-## Relevant WG21 Papers
-- P1494R5
-- P3641R0
+</div>
+
+---
+
+# نقاط مشاهده‌پذیر در ++C26
+
+## مقدمه
+
+مدل حافظه و قواعد بهینه‌سازی در ++C به پیاده‌سازی اجازه می‌دهند برنامه را بر اساس فرض‌های حاصل از قواعد زبان بازنویسی کند. یکی از مهم‌ترین این فرض‌ها آن است که اجرای یک مسیرِ دارای **Undefined Behavior (UB)** الزاماً محدودیت‌های معمولِ رفتار برنامه را ایجاد نمی‌کند. در نتیجه، اگر کامپایلر بتواند ثابت کند اجرای یک مسیر در نهایت به UB می‌رسد، ممکن است حتی بررسی‌ها یا عملیات ظاهراً مقدم بر آن مسیر را حذف یا جابه‌جا کند.
+
+این رفتار گاهی به‌صورت استعاری «time-travel optimization» توصیف می‌شود: بهینه‌ساز از UB آینده برای تغییر رفتار پیشین استفاده می‌کند. پیشنهاد **P1494R5 — Partial program correctness** برای محدود کردن بخشی از این اثر، مفهوم **observable checkpoint** را وارد مدل انتزاعی اجرای برنامه می‌کند. در سطح کتابخانه نیز تابع `std::observable_checkpoint` راهی صریح برای ایجاد چنین نقطه‌ای فراهم می‌کند.
+
+این قابلیت در ++C26 استاندارد شده است؛ اما نباید آن را با `atomic_thread_fence`، قفل، memory barrier سخت‌افزاری یا ابزار عمومی جلوگیری از حذف کد اشتباه گرفت.
+
+## مفهوم Observable Checkpoint
+
+### مسئله‌ای که این مفهوم حل می‌کند
+
+فرض کنید تابعی ابتدا خطایی را گزارش می‌کند و سپس عملیاتی انجام می‌دهد که در صورت نامعتبر بودن ورودی، UB دارد:
+
+```cpp
+#include <cstdio>
+
+void increment(int* ptr)
+{
+    if (ptr == nullptr)
+        std::fputs("Null pointer!\n", stderr);
+
+    ++*ptr;
+}
+```
+
+از دید برنامه‌نویس، انتظار طبیعی این است که در صورت دریافت `nullptr`، پیام خطا چاپ شود و سپس اجرای برنامه با مشکل مواجه شود. اما چون dereference کردن اشاره‌گر تهی UB است، پیاده‌سازی می‌تواند نتیجه بگیرد که هر اجرای منتهی به این dereference از ابتدا اجرای بدون محدودیت‌های عادی است. بنابراین استاندارد، بدون وجود یک checkpoint مناسب، الزام نمی‌کند که پیام خطا حتماً پیش از اثرات UB دیده شود. مقالهٔ P1494R5 همین مسئله را با مثالی مشابه مطرح می‌کند.
+
+### مدل رفتاری و Defined Prefix
+
+در مدل پیشنهادی، رویدادهایی از اجرای برنامه **observable checkpoints** نامیده می‌شوند. برای هر عملیات UB، مجموعه‌ای از عملیات پیشین که نسبت به آن UB در یک checkpoint مناسب قرار گرفته‌اند، بخشی از **defined prefix** اجرا را تشکیل می‌دهند.
+
+به بیان عملی، اگر عملیات `O` پیش از checkpoint `C` انجام شده باشد و عملیات UB یعنی `U` پس از آن رخ دهد، اثرات مشاهده‌پذیرِ بخش پیش از `C` صرفاً به دلیل وقوع `U` در آینده قابل نادیده‌گرفتن نیستند. پیاده‌سازی باید رفتار مشاهده‌پذیر مربوط به defined prefix را حفظ کند؛ هرچند اگر اجرای انتخاب‌شده شامل UB باشد، ممکن است پس از آن رفتار مشاهده‌پذیر اضافی و دلخواهی رخ دهد.
+
+این تضمین، «درست بودن کل برنامه تا لحظهٔ UB» را به‌صورت مطلق تضمین نمی‌کند. تعریف دقیق به رابطهٔ ترتیب و مدل اجرای انتزاعی استاندارد وابسته است و نباید آن را به یک قانون سادهٔ «همه‌چیز قبل از این خط اجرا می‌شود» تقلیل داد.
+
+### مفهوم Epoch
+
+مقالهٔ P1494 برای توضیح شهودی checkpointها از مفهوم **epoch** استفاده می‌کند. اجرای برنامه را می‌توان به بخش‌هایی تصور کرد که با checkpoint از یکدیگر جدا شده‌اند. اگر یک epoch بدون وقوع UB به پایان برسد، رفتار مشاهده‌پذیر آن بخش باید حفظ شود؛ UB در epoch بعدی به‌تنهایی مجوز حذف رفتار مشاهده‌پذیر epoch قبلی نیست.
+
+پایان یک epoch به معنی پایان برنامه نیست و به‌خودی‌خود عملیاتی مانند flush کردن streamهای ورودی/خروجی را انجام نمی‌دهد. همچنین ممکن است UB بعدی از طریق اثرات بیرونی، مانند بازکردن مجدد همان فایل خروجی، امکان مشاهدهٔ نتیجهٔ قبلی را از بین ببرد. برای تضمین دریافت واقعی داده در محیط بیرونی، ممکن است به سازوکارهایی مانند pipe به یک فرایند ثبت‌کنندهٔ مستقل نیاز باشد.
+
+## پشتیبانی زبان و کتابخانه
+
+### پشتیبانی در سطح زبان
+
+**Observable checkpoint** یک مفهوم معنایی در مدل انتزاعی زبان است، نه یک دستور زبان جدید یا keyword. استاندارد مشخص می‌کند چه رویدادهایی checkpoint محسوب می‌شوند و این رویدادها چگونه بر الزامات پیاده‌سازی در حضور UB اثر می‌گذارند.
+
+مقالهٔ P1494R5 علاوه بر تابع صریح کتابخانه، برای برخی عملیات ورودی/خروجی کتابخانه نیز checkpointهای ضمنی در نظر می‌گیرد. بنابراین در موارد پوشش‌داده‌شده، برنامه‌نویس مجبور نیست بعد از هر عملیات I/O یک فراخوانی دستی اضافه کند. دامنهٔ این رفتار را باید مطابق wording استاندارد و عملیات مشخص‌شده در کتابخانه در نظر گرفت؛ هر تابعی که از نظر برنامه‌نویس «I/O انجام می‌دهد» لزوماً خودکار checkpoint نیست.
+
+### تابع کتابخانه‌ای std::observable_checkpoint
+
+تابع استانداردشده در ++C26 در header زیر اعلام می‌شود:
+
+```cpp
+#include <utility>
+
+namespace std {
+    void observable_checkpoint() noexcept;
+}
+```
+
+فراخوانی این تابع یک observable checkpoint ایجاد می‌کند. تابع مقدار بازگشتی ندارد، `noexcept` است و اثر معنایی آن ایجاد checkpoint است؛ قرار نیست داده‌ای چاپ کند، حافظه‌ای را flush کند یا قفلی به دست آورد.
+
+نام اولیهٔ این تابع در P1494R5، یعنی نسخهٔ R5، برابر `std::observable` بود. مقالهٔ **P3641R0 — Rename std::observable to std::observable_checkpoint, and add a feature-test macro** نام را به `std::observable_checkpoint` تغییر داد تا هدف تابع روشن‌تر باشد، با الگوی نام‌گذاری احتمالی آینده تداخل کمتری داشته باشد و با الگوی Observer اشتباه نشود. این تغییر همراه با افزودن feature-test macro در ژوئن ۲۰۲۵ پذیرفته شد.
+
+### Feature-test macro و تشخیص پشتیبانی
+
+برای تشخیص پشتیبانی کتابخانه از این قابلیت، macro زیر تعریف شده است:
+
+```cpp
+__cpp_lib_observable_checkpoint
+```
+
+مقدار استانداردشدهٔ آن برای ++C26 برابر `202506L` است. این قابلیت در `<utility>` ارائه می‌شود و در پیشنهاد P3641 برای پیاده‌سازی‌های freestanding نیز در نظر گرفته شده است.
+
+نمونهٔ استفادهٔ قابل‌حمل:
+
+```cpp
+#include <utility>
+#include <version>
+
+#if defined(__cpp_lib_observable_checkpoint) && \
+    __cpp_lib_observable_checkpoint >= 202506L
+
+void report_before_risky_operation()
+{
+    // Perform diagnostic output here.
+    std::observable_checkpoint();
+
+    // A potentially undefined operation may follow.
+}
+
+#else
+
+void report_before_risky_operation()
+{
+    // Use a fallback appropriate for this implementation.
+}
+
+#endif
+```
+
+وجود macro را بررسی کنید، نه صرفاً مقدار `__cplusplus` را؛ زیرا پشتیبانی کتابخانه ممکن است از پشتیبانی زبان یا حالت پیش‌فرض کامپایلر مستقل باشد. همچنین فعال بودن گزینهٔ `-std=c++26` به‌تنهایی تضمین نمی‌کند که نسخهٔ نصب‌شدهٔ Standard Library این تابع را پیاده‌سازی کرده باشد.
+
+## کاربردهای عملی
+
+### حفظ گزارش خطا پیش از عملیات پرخطر
+
+یکی از کاربردهای مستقیم، ثبت یا ارسال پیام خطا پیش از ادامهٔ مسیری است که ممکن است به UB برسد:
+
+```cpp
+#include <cstdio>
+#include <utility>
+
+struct Device
+{
+    void shutdown()
+    {
+        // Shut down the device.
+    }
+};
+
+void shutdown(Device* device)
+{
+    if (device == nullptr)
+        std::fputs("Device pointer is null\n", stderr);
+
+    std::observable_checkpoint();
+
+    device->shutdown();
+}
+```
+
+اگر `device` تهی باشد، فراخوانی `shutdown` رفتار تعریف‌نشده دارد؛ اما checkpoint کمک می‌کند رفتار مشاهده‌پذیرِ پیش از آن، مانند گزارش خطا، صرفاً به دلیل UB بعدی حذف نشود. خود checkpoint معتبر بودن اشاره‌گر را بررسی نمی‌کند و جلوی UB را هم نمی‌گیرد.
+
+در کد واقعی، معمولاً بهتر است پس از گزارش خطا مسیر اجرا را با `return`، exception یا سازوکار خطای مناسب متوقف کنید. checkpoint جایگزین کنترل جریان صحیح نیست؛ برای موقعیت‌هایی مفید است که ادامهٔ اجرا عمداً یا به دلایل طراحی ممکن است رخ دهد.
+
+### حفظ رفتار تشخیصی و امکان بهینه‌سازی
+
+گاهی هدف این است که گزارش خطای پیشین حفظ شود، اما کامپایلر همچنان بتواند از فرض‌های معتبر پس از checkpoint استفاده کند. برای نمونه:
+
+```cpp
+#include <cstdio>
+#include <utility>
+
+void process(int* ptr)
+{
+    if (ptr == nullptr)
+        std::fputs("Invalid input\n", stderr);
+
+    std::observable_checkpoint();
+
+    // The following dereference has undefined behavior if ptr is null.
+    *ptr = 42;
+}
+```
+
+کامپایلر می‌تواند پس از checkpoint و با توجه به dereference بعدی، فرض کند مسیر تعریف‌شدهٔ ادامهٔ اجرا با `ptr == nullptr` سازگار نیست. در عین حال، checkpoint از حذف گزارش پیشین صرفاً به اتکای UB آینده جلوگیری می‌کند. این ترکیب، انگیزهٔ اصلی پیشنهاد است: حفظ بخشی از رفتار تشخیصی بدون کنار گذاشتن فرصت‌های مهم بهینه‌سازی.
+
+### سنجش کارایی و Benchmarking
+
+در کدهای benchmarking باید میان «مرز معنایی در مدل زبان» و «مرز زمان‌سنجی یا سخت‌افزاری» تفاوت گذاشت. `std::observable_checkpoint` برای جلوگیری از time-travel optimization در ارتباط با UB طراحی شده است؛ این تابع تضمین نمی‌کند محاسبات خالص قبل از آن حتماً اجرا شوند، نتیجهٔ محاسبه در حافظه نوشته شود، registerها تخلیه شوند یا دستورهای CPU به ترتیب خاصی اجرا شوند.
+
+بنابراین این الگو به‌تنهایی یک راهکار معتبر برای جلوگیری از حذف محاسبات benchmark نیست:
+
+```cpp
+#include <utility>
+
+int compute()
+{
+    return 42;
+}
+
+int main()
+{
+    const int result = compute();
+    std::observable_checkpoint();
+}
+```
+
+اگر مقدار `result` هیچ اثر مشاهده‌پذیری نداشته باشد، صرف وجود checkpoint الزاماً مانع حذف محاسبه نمی‌شود. برای benchmark باید نتیجهٔ محاسبه واقعاً در یک مسیر معتبر مصرف شود و از روش‌های شناخته‌شدهٔ benchmark، مانند سازوکارهای `DoNotOptimize` و `ClobberMemory` در چارچوب‌های مربوط، با درک قرارداد دقیق همان ابزار استفاده شود. `volatile` نیز جایگزین عمومی و مناسبی برای این هدف نیست.
+
+### عملیات ورودی و خروجی
+
+در P1494R5 بعضی عملیات I/O کتابخانه به‌صورت ضمنی checkpoint هستند. از جمله wording پیشنهادی، تحویل داده به محیط میزبان برای نوشتن در فایل را پوشش می‌دهد. همچنین رفتار prompt در دستگاه‌های تعاملی باید به‌گونه‌ای باشد که خروجی درخواست ورودی پیش از انتظار برای ورودی تحویل داده شود؛ تشخیص دستگاه تعاملی implementation-defined است.
+
+این موضوع به معنی flush شدن هر stream در هر فراخوانی نیست. پایان epoch نیز به‌خودی‌خود `std::fflush` یا `std::flush` را اجرا نمی‌کند. اگر تحویل فوری خروجی لازم است، باید از عملیات flush مناسب استفاده شود و قرارداد بافرگذاری کتابخانه و محیط اجرا در نظر گرفته شود.
+
+## رابطه با هم‌زمانی و حافظه
+
+### تفاوت با Synchronization و Memory Ordering
+
+فراخوانی `std::observable_checkpoint` به‌تنهایی هیچ رابطهٔ **synchronizes-with** ایجاد نمی‌کند، هیچ عملیات atomic انجام نمی‌دهد و هیچ **happens-before** جدیدی میان threadها برقرار نمی‌سازد. در نتیجه، این تابع جایگزین `std::atomic_thread_fence`، mutex، semaphore یا سایر primitiveهای هم‌زمانی نیست.
+
+برای مثال، این کد به کمک checkpoint ایمن نمی‌شود:
+
+```cpp
+#include <utility>
+
+int shared_value = 0;
+
+void writer()
+{
+    shared_value = 10;
+    std::observable_checkpoint();
+}
+
+void reader()
+{
+    std::observable_checkpoint();
+    int value = shared_value;
+}
+```
+
+اگر `writer` و `reader` بدون synchronization مناسب به‌صورت هم‌زمان اجرا شوند، دسترسی‌های متعارض به متغیر غیر atomic همچنان می‌توانند data race و در نتیجه UB ایجاد کنند. checkpoint این race را رفع نمی‌کند.
+
+### مرزهای چندنخی
+
+در برنامهٔ چندنخی، خود مرز checkpointها را نباید با ترتیب بین threadها یکی دانست. طبق توضیح P1494R5، برای آنکه رفتار مشاهده‌پذیر یک thread در checkpoint تعریف‌شده توسط thread دیگر لحاظ شود، همچنان synchronization عادی لازم است. همچنین UB ناشی از data race به همهٔ threadهای مشارکت‌کننده مربوط می‌شود؛ نمی‌توان با قرار دادن checkpoint در یک thread، آثار data race را محدود کرد.
+
+### تفاوت با volatile
+
+دسترسی از طریق `volatile` در مدل استاندارد قواعد مشاهده‌پذیری مخصوص خود را دارد، اما `volatile` به‌تنهایی راه‌حل عمومی مسئلهٔ مورد بحث نیست. P1494R5 توضیح می‌دهد که افزودن یک volatile read می‌تواند خودِ آن دسترسی را حفظ کند، ولی لزوماً مانع از حذف یا جابه‌جایی رفتارهای پیشین در حضور UB آینده نمی‌شود.
+
+در فرایند بررسی P1494، پیشنهاد اینکه همهٔ volatile accessها نیز به‌طور ضمنی checkpoint باشند مطرح شد، اما برای این تغییر اجماع حاصل نشد. بنابراین نباید فرض کرد هر volatile access در ++C26 یک observable checkpoint است.
+
+## محدودیت‌ها و برداشت‌های نادرست
+
+### تضمین‌هایی که تابع ارائه نمی‌کند
+
+- این تابع UB را حذف، تشخیص یا مدیریت نمی‌کند.
+- این تابع تضمین نمی‌کند برنامه پس از checkpoint به اجرای عادی ادامه دهد.
+- این تابع عملیات قبلی را به‌خودی‌خود به I/O تبدیل نمی‌کند و side effect جدیدی ایجاد نمی‌کند.
+- این تابع جایگزین flush کردن stream یا تحویل داده به سیستم‌عامل نیست.
+- این تابع یک compiler barrier عمومی برای همهٔ بهینه‌سازی‌ها نیست.
+- این تابع تضمین نمی‌کند متغیرهای محلی در حافظه ذخیره شوند یا مقدار registerها برای debugger قابل مشاهده شود.
+- این تابع مانع data race نمی‌شود و synchronization بین threadها ایجاد نمی‌کند.
+- این تابع تضمین نمی‌کند حلقهٔ خالیِ بدون پیشرفت، صرفاً به دلیل وجود checkpoint در جای دیگری، مجاز یا قابل‌اتکا باشد.
+
+### ترتیب عملیات و اثرهای جانبی
+
+وجود checkpoint به معنای آن نیست که تمام دستورهای منبع پیش از آن دقیقاً با همان ترتیب ظاهری اجرا شوند. تضمین استاندارد دربارهٔ **observable behavior** و defined prefix است، نه دربارهٔ شکل کد ماشین یا جزئیات داخلی اجرای کامپایلر. اگر عملیاتی هیچ اثر مشاهده‌پذیری نداشته باشد، صرف قرار گرفتن پیش از checkpoint الزاماً آن را از حذف شدن مصون نمی‌کند.
+
+### اثر بر Performance
+
+کامپایلر ممکن است checkpoint را به‌صورت intrinsic یا سازوکار داخلی مدل کند. P1494R5 اشاره می‌کند که کامپایلر می‌تواند آن را به‌عنوان امکان بالقوهٔ خاتمهٔ اجرا در نظر بگیرد تا optimizer نتواند آن را حذف کند، ولی code generator پس از انجام بهینه‌سازی‌ها ممکن است هیچ دستور ماشین متناظری تولید نکند.
+
+با این حال، اثر دقیق آن بر فرصت‌های بهینه‌سازی به پیاده‌سازی و محل قرارگیری checkpoint وابسته است. قرار دادن تعداد زیادی checkpoint بدون نیاز معنایی ممکن است تحلیل و بهینه‌سازی را محدود کند؛ بنابراین آن را فقط در مرزهایی قرار دهید که واقعاً به حفظ رفتار مشاهده‌پذیر پیش از UB نیاز دارید.
+
+## مقایسه با سازوکارهای نزدیک
+
+| سازوکار | هدف اصلی | تضمین هم‌زمانی | ارتباط با UB آینده |
+|---|---|---|---|
+| `std::observable_checkpoint` | ایجاد observable checkpoint در مدل زبان | ندارد | محدود کردن اثر UB بعدی بر رفتار مشاهده‌پذیر defined prefix |
+| `std::atomic_thread_fence` | اعمال قیود ordering برای عملیات atomic | بسته به عملیات atomic و قواعد memory model | هدف آن حفظ رفتار تشخیصی پیش از UB نیست |
+| `volatile` | مدل‌سازی دسترسی‌های volatile مطابق قواعد زبان | ندارد | به‌تنهایی جایگزین checkpoint نیست |
+| `std::mutex` | محافظت از دادهٔ مشترک و ایجاد synchronization | دارد، طبق قرارداد mutex | از UBهای نامرتبط یا خطاهای منطقی جلوگیری نمی‌کند |
+| `std::fflush` | تخلیهٔ بافر خروجی C به محیط میزبان | primitive هم‌زمانی نیست | عملیات تحویل داده در موارد مشخص با checkpointهای ضمنی استاندارد ارتباط دارد |
+
+## نکات پیاده‌سازی و قابلیت حمل
+
+### وضعیت کامپایلر و Standard Library
+
+پشتیبانی از قابلیت‌های ++C26 در کامپایلر و Standard Library ممکن است با سرعت‌های متفاوت عرضه شود. برای استفادهٔ قابل‌حمل، هم حالت زبانی مناسب را فعال کنید و هم feature-test macro را بررسی کنید. اگر macro تعریف نشده است، نباید صرفاً بر اساس نسخهٔ کامپایلر فرض کنید تابع در دسترس است.
+
+در زمان نگارش این سند، جدول پشتیبانی libc++ مقدار این feature-test macro را `unimplemented` گزارش می‌کند؛ در مقابل، تغییرات libstdc++ برای پیاده‌سازی بخش کتابخانه‌ای P1494 و P3641 در شاخهٔ توسعه ثبت شده‌اند. این اطلاعات نسخه‌محورند و ممکن است در نسخه‌های بعدی تغییر کنند؛ وضعیت واقعی را با مستندات نسخهٔ نصب‌شده و یک برنامهٔ آزمایشی بررسی کنید.
+
+### استفاده در کتابخانه‌های قابل‌حمل
+
+اگر کتابخانه‌ای باید با Standard Libraryهای قدیمی‌تر نیز ساخته شود، فراخوانی تابع را پشت یک لایهٔ سازگاری قرار دهید. fallback باید فقط قابلیت‌هایی را ادعا کند که واقعاً در پیاده‌سازی قدیمی تضمین می‌شوند؛ یک تابع خالی با همان نام، اگرچه ممکن است ساخت را ممکن کند، تضمین معنایی observable checkpoint را به پیاده‌سازی قدیمی اضافه نمی‌کند.
+
+### طراحی API
+
+در APIهای عمومی، معمولاً لازم نیست مصرف‌کننده را مجبور کنید checkpoint را در همهٔ نقاط فراخوانی قرار دهد. بهتر است آن را در لایه‌ای استفاده کنید که مالک رفتار تشخیصی و عملیات پرخطر است. در کدهایی که با قراردادها، error handlerها یا گزارش خطا سروکار دارند، محل checkpoint را با دقت انتخاب کنید تا رفتار مورد انتظار پیش از ادامهٔ بالقوه نامعتبر تثبیت شود.
+
+## مثال تکمیلی
+
+### ثبت گزارش پیش از دسترسی نامعتبر
+
+مثال زیر رفتار مورد نظر را به‌صورت صریح نشان می‌دهد:
+
+```cpp
+#include <cstdio>
+#include <utility>
+
+int read_value(const int* ptr)
+{
+    if (ptr == nullptr)
+    {
+        std::fputs("read_value: null pointer\n", stderr);
+        std::observable_checkpoint();
+    }
+
+    return *ptr;
+}
+```
+
+در این نمونه، checkpoint پس از گزارش خطا قرار گرفته است. اگر اشاره‌گر تهی باشد، dereference بعدی UB است؛ اما گزارش پیش از checkpoint نباید صرفاً با استناد به UB بعدی حذف شود. البته API بهتر معمولاً خطا را با بازگرداندن `std::expected`، پرتاب exception یا سازوکار مشخص دیگری مدیریت می‌کند و از dereference نامعتبر جلوگیری می‌کند. این مثال صرفاً کاربرد معنایی checkpoint را نشان می‌دهد، نه الگوی پیشنهادی برای طراحی تابع.
+
+## جمع‌بندی
+
+**Observable checkpoints** بخشی از مدل معنایی ++C26 هستند که به کمک آن‌ها اثر UB آینده بر رفتار مشاهده‌پذیرِ بخش‌های تعریف‌شدهٔ پیشین محدود می‌شود. تابع `std::observable_checkpoint` در `<utility>` راه صریح ایجاد این مرز است و با feature-test macro برابر `__cpp_lib_observable_checkpoint == 202506L` قابل تشخیص خواهد بود.
+
+مهم‌ترین کاربرد آن حفظ رفتارهایی مانند گزارش خطا پیش از عملیاتی است که ممکن است UB داشته باشد، بدون آنکه فرصت‌های بهینه‌سازی پس از checkpoint به‌طور کامل از بین بروند. در مقابل، این تابع نه ابزار benchmarking عمومی است، نه memory barrier و نه جایگزین synchronization یا مدیریت صحیح خطا. استفادهٔ مؤثر از آن مستلزم درک تفاوت میان observable behavior، ترتیب اجرای threadها، side effect و UB است.
+
+## منابع و مقالات مرتبط
+
+- [P1494R5 — Partial program correctness](https://www.open-std.org/Jtc1/sc22/wg21/docs/papers/2025/p1494r5.html): مقالهٔ اصلی دربارهٔ observable checkpoints، defined prefix، epochها و انگیزهٔ جلوگیری از time-travel optimization.
+- [P3641R0 — Rename std::observable to std::observable_checkpoint, and add a feature-test macro](https://wg21.org/mailing/2025-03/p3641r0/): پیشنهاد تغییر نام تابع و افزودن feature-test macro.
+- [cppreference — std::observable_checkpoint](https://en.cppreference.com/w/cpp/utility/observable_checkpoint): خلاصهٔ امضای تابع، نسخهٔ استاندارد و مقدار feature-test macro.
+- [libc++ Feature Test Macro Table](https://libcxx.llvm.org/FeatureTestMacroTable.html): وضعیت پیاده‌سازی feature-test macroها در libc++.
+- [GCC implementation discussion](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=119060): پیگیری پیاده‌سازی کتابخانه‌ای P1494 و P3641 در libstdc++.
+
+
+---
+
+## 🤝 مشارکت ها
+
+<div align="center">
+
+| `GitHub` | `LinkedIn` | `Email` | `Site` | `Telegram` |
+| --- | --- | --- | --- | --- |
+| [HadiAbbasi](https://github.com/HadiAbbasi) | [Hadi Abbasi](https://www.linkedin.com/in/hadi-abbasi-pro) | [hadi.abbasi.programmer@gmail.com](mailto:hadi.abbasi.programmer@gmail.com) | [hiens.org](https://hiens.org) | [Hadi Abbasi_Pro](https://t.me/HadiAbbasi_Programmer) |
+
+</div>
