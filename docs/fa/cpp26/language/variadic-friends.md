@@ -1,4 +1,4 @@
-# Variadic Friend Declarations
+# Variadic Friend Declarations  in C++26
 
 ## Topics
 - **Motivation**

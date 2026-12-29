@@ -2,7 +2,7 @@
 # INPUT
 # ============================================
 
-The Persian Markdown document provided before this prompt is the source document.
+The Persian Markdown document provided before this prompt is the source document. (your previous post)
 
 Translate and convert it into a professional English educational Markdown document.
 
