@@ -3,6 +3,7 @@
 [🇺🇸 English](../../../en/cpp26/language/character-set-improvements.md) | [🇮🇷 فارسی](./character-set-improvements.md)
 
 </div>
+
 # Character Set Improvements in C++26
 
 بله، درست است! هر دو مقاله **P2558R2** و **P1854R4** مربوط به تغییرات استاندارد **C++26** هستند، نه C++23. در پاسخ قبلی این موضوع را اشتباه نسبت دادم.
