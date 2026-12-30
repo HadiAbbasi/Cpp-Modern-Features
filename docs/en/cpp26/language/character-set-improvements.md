@@ -1,23 +1,15 @@
-# Character Set Improvements
+<div align="center">
 
-## Topics
-- **Basic character set changes**
-  - Addition of `@`
-  - Addition of `$`
-  - Addition of the grave accent/backtick character
-- **Translation and source representation**
-  - Basic source character set versus execution character sets
-  - Universal character names and source encodings
-  - Effects on identifiers, literals, and preprocessing
-- **Portability**
-  - Previously non-portable source code using these characters
-  - Compiler and toolchain compatibility
-  - Interaction with non-encodable string literals
-- **Examples**
-  - Identifiers and macro definitions
-  - String and character literals
-  - Preprocessor directives using newly permitted characters
+[🇺🇸 English](./character-set-improvements.md) | [🇮🇷 فارسی](../../../fa/cpp26/language/character-set-improvements.md)
 
-## Relevant WG21 Papers
-- P2558R2
-- P1854R4
+</div>
+
+
+## 🤝 Contributors
+<div align="center">
+
+| GitHub | LinkedIn | Email | Site | Telegram |
+|--------|----------|-------|------|----------|
+| [mbr](https://github.com/mbr1376) | [mbr](https://www.linkedin.com/in/mbr1376/) | [mbr](m.roodsarabi76@gmail.com) | | [mbr](@ad1mi2n) |
+
+</div>
